@@ -1,0 +1,265 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><style>
+:root{--bg:#0b1f4d;--panel:#ffffff;--ink:#10203f;--sun:#ffc83d;--mint:#35d6c0}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Cairo,Tahoma,sans-serif;background:var(--bg);color:#fff;line-height:1.7}
+#space{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+.hero{min-height:100vh;display:grid;grid-template-columns:1.2fr 1fr;align-items:center;gap:2rem;max-width:1100px;margin:auto;padding:2rem}
+h1{font-size:clamp(2.6rem,7vw,5rem);font-weight:900;line-height:1.25}
+.lead{font-size:1.5rem;color:var(--mint);margin:.5rem 0}
+.photo{perspective:800px}
+.photo img{display:block;width:100%;max-width:380px;aspect-ratio:4/5;object-fit:cover;margin:auto;border-radius:50% 50% 24px 24px;border:6px solid var(--sun);box-shadow:0 30px 60px #0008;transition:transform .15s}
+.btn{display:inline-block;margin-top:1rem;padding:.8rem 2rem;border:0;border-radius:99px;background:var(--sun);color:var(--ink);font:700 1.1rem Cairo,sans-serif;cursor:pointer;text-decoration:none}
+.btn:disabled{opacity:.5}
+main{padding:3rem 1rem}
+form,.box{max-width:640px;margin:auto;background:var(--panel);color:var(--ink);padding:2rem;border-radius:24px}
+fieldset{border:0;margin:1rem 0}
+legend{font-weight:700;margin-bottom:.5rem}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem}
+.chips input{position:absolute;opacity:0}
+.chips span{display:block;padding:.4rem 1rem;border:2px solid #cbd5ea;border-radius:12px;cursor:pointer}
+.chips input:checked+span{background:var(--bg);border-color:var(--bg);color:#fff}
+.chips input:focus-visible+span{outline:3px solid var(--mint)}
+.field{display:block;font-weight:700;margin:1rem 0}
+input:not([type=radio]),select{width:100%;padding:.7rem;border:2px solid #cbd5ea;border-radius:10px;font:inherit}
+#msg{margin-top:1rem;font-weight:700}
+.wide{max-width:1100px;margin:2rem auto}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap}
+th,td{padding:.6rem;border-bottom:1px solid #ddd;text-align:right}
+[hidden]{display:none}
+@media(max-width:750px){.hero{grid-template-columns:1fr;text-align:center}}
+.hero>div:first-child>*{animation:rise .8s both}
+.hero h1{text-shadow:0 4px 0 #1d4fa8,0 8px 0 #163b80,0 20px 30px #0008}
+.hero .lead{animation-delay:.2s}.hero p{animation-delay:.3s}.hero .btn{animation-delay:.5s}
+#tilt{animation:float 5s ease-in-out infinite}
+.btn{box-shadow:0 6px 0 #b98500;transition:transform .15s}
+.btn:hover{transform:translateY(-3px) scale(1.04)}
+.btn:active{transform:translateY(4px);box-shadow:none}
+.chips span{transition:transform .2s}
+.chips span:hover{transform:perspective(300px) rotateX(18deg) translateY(-4px)}
+.videos{display:grid;gap:1rem}
+iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px}
+@keyframes rise{from{opacity:0;transform:translateY(40px) rotateX(-40deg)}}
+@keyframes float{50%{transform:translateY(-18px)}}
+.lesson{border:2px solid #cbd5ea;border-radius:16px;padding:1rem;margin:.8rem 0}
+.lesson.open{border-color:var(--mint)}
+.lesson .btn{font-size:.9rem;padding:.4rem 1rem}
+#pay{margin-top:2rem;padding-top:1rem;border-top:2px dashed #cbd5ea}
+video{width:100%;border-radius:12px;background:#000}
+</style><title>دخول الطالب</title></head><body>
+<form id="login" class="wide"><h2>دخول الطالب</h2>
+<label class="field">رقم تليفونك<input id="phone" type="tel" dir="ltr"></label>
+<label class="field">كلمة السر<input id="pass" type="password"></label>
+<button class="btn">دخول</button><p id="msg"></p></form>
+<section id="panel" class="box wide" hidden><h2 id="hello"></h2><p id="info"></p><p id="state"></p>
+<button class="btn" id="refresh" type="button">تحديث</button>
+<h3 id="openTitle"></h3><div id="list"></div>
+<h3 id="lockedTitle"></h3><div id="locked"></div>
+<div id="pay"><h3>ادفع وافتح المحاضرات</h3><select id="plan"></select><select id="video"></select><select id="term"></select><p id="amount"></p>
+<input id="ref" placeholder="رقم العملية أو الرقم اللي حوّلت منه"><button class="btn" id="buy">ابعت الدفع</button></div></section>
+<script>
+// عدّل القيم دي بس
+const CONFIG = {
+  SUPABASE_URL: "https://bporjecvphedqilooyry.supabase.co",
+  SUPABASE_KEY: "sb_publishable_7UVfY5_B1hv9f0f3T1tQzw_XdcfvDMu", // الصق هنا المفتاح اللي نسخته من Publishable key
+  PRICE: "300 جنيه في الشهر",
+  WALLET: "01278413553", // رقم فودافون كاش أو InstaPay
+  PAY_LINK: "" // اختياري
+};
+</script><script>
+const $ = s => document.querySelector(s);
+const GRADES = ["رابعة ابتدائي","خامسة ابتدائي","سادسة ابتدائي","أولى إعدادي","تانية إعدادي","تالتة إعدادي","أولى ثانوي","تانية ثانوي"];
+const TERMS = ["الأول","الثاني"];
+// الأسعار بالجنيه: [الحصة، الشهر، الترم] — غيّرها من هنا أو من صفحة الأدمن (الأدمن بيغلب)
+const DEFAULT_PRICES = {
+  "رابعة ابتدائي": [60,300,500],
+  "خامسة ابتدائي": [80,400,650],
+  "سادسة ابتدائي": [100,350,700],
+  "أولى إعدادي": ["","",""],
+  "تانية إعدادي": ["","",""],
+  "تالتة إعدادي": ["","",""],
+  "أولى ثانوي": ["","",""],
+  "تانية ثانوي": ["","",""]
+};
+const PLANS = ["الحصة","الشهر","الترم"];
+const priceOf = (saved, g) => { const p = String(saved[g] || "").split(","); return p.length === 3 ? p : DEFAULT_PRICES[g]; };
+const digits = s => String(s || "").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\s/g, "");
+const api = async body => {
+  if (!CONFIG.SUPABASE_URL) throw new Error("no config");
+  const r = await fetch(CONFIG.SUPABASE_URL + "/rest/v1/rpc/api", { method: "POST", headers: { apikey: CONFIG.SUPABASE_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ d: body }) });
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+};
+const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
+</script>
+<script>
+let data, auth;
+$("#plan").append(...PLANS.map(p => el("option", { value: p, textContent: "دفع " + p })));
+$("#term").append(...TERMS.map(t => el("option", { value: t, textContent: "الترم " + t })));
+const amount = () => {
+  const p = $("#plan").value, one = p === "الحصة";
+  $("#video").hidden = !one; $("#term").hidden = one;
+  const v = priceOf({ x: data.price }, "x");
+  const n = (v || priceOf({}, data.student.grade))[PLANS.indexOf(p)];
+  $("#amount").textContent = (n ? `المطلوب: ${n} جنيه. ` : "اسأل المستر عن السعر. ") + (CONFIG.WALLET ? "حوّل على " + CONFIG.WALLET : "");
+};
+$("#plan").onchange = amount;
+function show() {
+  $("#login").hidden = true; $("#panel").hidden = false;
+  $("#hello").textContent = "أهلاً يا " + data.student.name;
+  $("#state").textContent = data.pending ? `عندك ${data.pending} دفع مستني تأكيد المستر.` : "";
+  $("#video").replaceChildren(...data.videos.filter(v => !v.url).map(v => el("option", { value: v.id, textContent: v.title })));
+  $("#info").textContent = data.student.grade;
+  const open = data.videos.filter(v => v.url), locked = data.videos.filter(v => !v.url);
+  $("#openTitle").textContent = `محاضراتك المفتوحة (${open.length})`;
+  $("#lockedTitle").textContent = locked.length ? `محاضرات مقفولة (${locked.length})` : "";
+  $("#list").replaceChildren(...(open.length ? open.map(v => {
+    const box = el("div", { className: "lesson open" });
+    box.append(el("h4", { textContent: v.title + " — الترم " + v.term }));
+    const watch = el("button", { type: "button", className: "btn", textContent: "▶ شوف المحاضرة" });
+    watch.onclick = () => {
+      const id = v.url.match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/);
+      if (!id) return watch.replaceWith(el("video", { src: v.url, controls: true, autoplay: true, playsInline: true, onerror: () => alert("الفيديو مش راضي يشتغل، كلم المستر.") }));
+      watch.replaceWith(el("iframe", { src: "https://www.youtube-nocookie.com/embed/" + id[1], allowFullscreen: true, referrerPolicy: "strict-origin-when-cross-origin" }));
+    };
+    box.append(watch);
+    return box;
+  }) : [el("p", { textContent: "لسه مفيش محاضرات مفتوحة. ادفع من تحت واستنى تأكيد المستر." })]));
+  $("#locked").replaceChildren(...locked.map(v => {
+    const box = el("div", { className: "lesson" });
+    const pay = el("button", { type: "button", className: "btn", textContent: "ادفع الحصة دي" });
+    pay.onclick = () => { $("#plan").value = "الحصة"; amount(); $("#video").value = v.id; $("#pay").scrollIntoView(); };
+    box.append(el("h4", { textContent: "🔒 " + v.title + " — الترم " + v.term }), pay);
+    return box;
+  }));
+  amount();
+}
+async function call(body, fail) {
+  try {
+    const r = await api({ ...auth, ...body });
+    if (!r.ok) return alert(fail);
+    data = r; show(); return true;
+  } catch { alert("مفيش اتصال. حاول تاني."); }
+}
+$("#login").onsubmit = e => {
+  e.preventDefault(); auth = { action: "login", phone: digits($("#phone").value), pass: $("#pass").value };
+  call({}, "الرقم أو كلمة السر غلط. لو جربت كتير استنى ربع ساعة.");
+};
+$("#refresh").onclick = () => call({}, "حصلت مشكلة. ادخل تاني.");
+$("#buy").onclick = async () => {
+  const payRef = $("#ref").value.trim(), plan = $("#plan").value;
+  if (!payRef) return alert("اكتب رقم العملية");
+  if (await call({ action: "buy", plan, payRef, video: plan === "الحصة" ? $("#video").value : "", term: $("#term").value }, "الدفع ما اتبعتش. اختار الحصة وحاول تاني.")) { $("#ref").value = ""; alert("وصل. هيتفتح بعد تأكيد المستر."); }
+};
+</script><script>
+async function fileUrl(v, kind) {
+  const name = kind === "pdf" ? v.pdf : v.url;
+  if (/^https?:/.test(name)) return name;
+  const r = await fetch(CONFIG.SUPABASE_URL + "/functions/v1/get-file", { method: "POST", headers: { apikey: CONFIG.SUPABASE_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ phone: auth.phone, pass: auth.pass, id: v.id, kind }) });
+  return (await r.json()).url;
+}
+const baseShow = show;
+show = function () {
+  baseShow();
+  if (data.until) $("#info").textContent += " — اشتراك الشهر شغال لحد " + data.until;
+  const open = data.videos.filter(v => v.url);
+  if (!open.length) return;
+  $("#list").replaceChildren(...open.map(v => {
+    const box = el("div", { className: "lesson open" });
+    box.append(el("h4", { textContent: v.title + " — الترم " + v.term }));
+    const btn = (text, fn) => { const b = el("button", { type: "button", className: "btn", textContent: text }); b.onclick = () => fn(b); box.append(b, " "); };
+    btn("▶ شوف المحاضرة", async b => {
+      const yt = v.url.match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/);
+      const src = yt ? "https://www.youtube-nocookie.com/embed/" + yt[1] : await fileUrl(v).catch(() => null);
+      if (!src) return alert("الفيديو مش متاح، كلم المستر.");
+      b.replaceWith(el(yt ? "iframe" : "video", { src, controls: true, allowFullscreen: true }));
+    });
+    if (v.pdf) btn("📄 الملزمة", async b => {
+      const href = await fileUrl(v, "pdf").catch(() => null);
+      if (!href) return alert("الملزمة مش متاحة.");
+      b.replaceWith(el("a", { href, target: "_blank", rel: "noopener", className: "btn", textContent: "افتح الملزمة" }));
+    });
+    if (v.score) box.append(el("p", { textContent: "درجتك في الامتحان: " + v.score }));
+    else if (v.quiz) btn("📝 ابدأ الامتحان", b => {
+      const f = el("form");
+      v.quiz.forEach((q, i) => {
+        const s = el("select", { required: true });
+        s.append(el("option", { value: "", textContent: "اختار الإجابة" }), ...q.choices.map(c => el("option", { textContent: c })));
+        f.append(el("p", { textContent: q.q }), s);
+      });
+      f.append(el("button", { className: "btn", textContent: "سلّم الإجابات" }));
+      f.onsubmit = e => { e.preventDefault(); call({ action: "quiz", video: v.id, answers: [...f.querySelectorAll("select")].map(s => s.value) }, "الإجابات ما اتبعتتش."); };
+      b.replaceWith(f);
+    });
+    return box;
+  }));
+};
+</script>
+<script>
+// علامة مائية باسم ورقم الطالب + منع زرار التحميل
+function protect(v) {
+  if (v.parentElement.classList.contains("wm")) return;
+  if (v.tagName === "VIDEO") { v.setAttribute("controlsList", "nodownload nofullscreen noremoteplayback"); v.disablePictureInPicture = true; v.oncontextmenu = e => e.preventDefault(); }
+  else v.allowFullscreen = false;
+  const box = el("div", { className: "wm" }), mark = el("span", { textContent: data.student.name + " - " + auth.phone });
+  const full = el("button", { type: "button", className: "btn", textContent: "تكبير الشاشة" });
+  full.onclick = () => document.fullscreenElement ? document.exitFullscreen() : box.requestFullscreen?.();
+  v.replaceWith(box); box.append(v, mark, full);
+  const move = () => { mark.style.top = 5 + Math.random() * 65 + "%"; mark.style.left = 5 + Math.random() * 55 + "%"; };
+  move(); setInterval(move, 4000);
+}
+new MutationObserver(() => document.querySelectorAll("#list video, #list iframe").forEach(protect)).observe($("#list"), { childList: true, subtree: true });
+</script>
+<style>.wm{position:relative}.wm span{position:absolute;pointer-events:none;color:#fff;background:#0006;padding:2px 8px;border-radius:6px;direction:ltr}.wm:fullscreen{background:#000;display:flex;flex-direction:column;justify-content:center}</style>
+<script>
+// المحاضرات بالترتيب
+const beforeOrder = show;
+show = function () {
+  beforeOrder();
+  const open = data.videos.filter(v => v.url);
+  [...$("#list").children].forEach((box, i) => {
+    const v = open[i];
+    if (!v) return;
+    box.dataset.id = v.id;
+    if (v.failed) box.append(el("p", { textContent: "درجتك " + v.failed + ". لازم تجيب النص على الأقل، حاول تاني." }));
+    if (!v.watched) {
+      box.append(el("p", { textContent: "اتفرج على المحاضرة للآخر عشان تكمل." }));
+      if (/youtu/.test(v.url)) {
+        const b = el("button", { type: "button", className: "btn", textContent: "خلصت المشاهدة" });
+        b.onclick = () => call({ action: "watched", video: v.id }, "حصلت مشكلة.");
+        box.append(b);
+      }
+    }
+  });
+  const locked = data.videos.filter(v => !v.url);
+  [...$("#locked").children].forEach((box, i) => {
+    const v = locked[i];
+    if (!v.wait) return;
+    box.querySelector("button")?.remove();
+    box.append(el("p", { textContent: "هتفتح لما تخلص المحاضرة اللي قبلها وتنجح في امتحانها." }));
+    [...$("#video").options].find(o => o.value === v.id)?.remove();
+  });
+};
+// لما يشوف 90% من الفيديو فعلاً (التقديم مش بيتحسب)
+document.addEventListener("timeupdate", async e => {
+  const p = e.target, box = p.closest(".lesson"), v = box && data.videos.find(x => x.id === box.dataset.id);
+  if (!v || v.watched || !p.duration) return;
+  let seconds = 0;
+  for (let i = 0; i < p.played.length; i++) seconds += p.played.end(i) - p.played.start(i);
+  if (seconds < p.duration * 0.9) return;
+  v.watched = true;
+  const r = await api({ ...auth, action: "watched", video: v.id }).catch(() => null);
+  if (!r?.ok) { v.watched = false; return; }
+  const b = el("button", { type: "button", className: "btn", textContent: "كمّل للامتحان / المحاضرة اللي بعدها" });
+  b.onclick = () => { data = r; show(); };
+  box.append(b);
+}, true);
+</script>
+<script>
+// زرار صفحة الامتحانات
+const goExam = el("button", { type: "button", className: "btn", textContent: "📝 الامتحانات" });
+goExam.onclick = () => { sessionStorage.setItem("auth", JSON.stringify({ phone: auth.phone, pass: auth.pass })); location.href = "exam.html"; };
+$("#refresh").after(" ", goExam);
+</script>
+</body></html>

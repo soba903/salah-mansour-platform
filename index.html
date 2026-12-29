@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مستر صلاح منصور |</title>
+<meta name="description" content="احجز لابنك مع مستر صلاح منصور، مدرس ساينس بخبرة 12 سنة، من الصف الرابع الابتدائي حتى الثاني الثانوي.">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b1f4d;--panel:#ffffff;--ink:#10203f;--sun:#ffc83d;--mint:#35d6c0}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Cairo,Tahoma,sans-serif;background:var(--bg);color:#fff;line-height:1.7}
+#space{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+.hero{min-height:100vh;display:grid;grid-template-columns:1.2fr 1fr;align-items:center;gap:2rem;max-width:1100px;margin:auto;padding:2rem}
+h1{font-size:clamp(2.6rem,7vw,5rem);font-weight:900;line-height:1.25}
+.lead{font-size:1.5rem;color:var(--mint);margin:.5rem 0}
+.photo{perspective:800px}
+.photo img{display:block;width:100%;max-width:380px;aspect-ratio:4/5;object-fit:cover;margin:auto;border-radius:50% 50% 24px 24px;border:6px solid var(--sun);box-shadow:0 30px 60px #0008;transition:transform .15s}
+.btn{display:inline-block;margin-top:1rem;padding:.8rem 2rem;border:0;border-radius:99px;background:var(--sun);color:var(--ink);font:700 1.1rem Cairo,sans-serif;cursor:pointer;text-decoration:none}
+.btn:disabled{opacity:.5}
+main{padding:3rem 1rem}
+form,.box{max-width:640px;margin:auto;background:var(--panel);color:var(--ink);padding:2rem;border-radius:24px}
+fieldset{border:0;margin:1rem 0}
+legend{font-weight:700;margin-bottom:.5rem}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem}
+.chips input{position:absolute;opacity:0}
+.chips span{display:block;padding:.4rem 1rem;border:2px solid #cbd5ea;border-radius:12px;cursor:pointer}
+.chips input:checked+span{background:var(--bg);border-color:var(--bg);color:#fff}
+.chips input:focus-visible+span{outline:3px solid var(--mint)}
+.field{display:block;font-weight:700;margin:1rem 0}
+input:not([type=radio]),select{width:100%;padding:.7rem;border:2px solid #cbd5ea;border-radius:10px;font:inherit}
+#msg{margin-top:1rem;font-weight:700}
+.wide{max-width:1100px;margin:2rem auto}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap}
+th,td{padding:.6rem;border-bottom:1px solid #ddd;text-align:right}
+[hidden]{display:none}
+@media(max-width:750px){.hero{grid-template-columns:1fr;text-align:center}}
+.hero>div:first-child>*{animation:rise .8s both}
+.hero h1{text-shadow:0 4px 0 #1d4fa8,0 8px 0 #163b80,0 20px 30px #0008}
+.hero .lead{animation-delay:.2s}.hero p{animation-delay:.3s}.hero .btn{animation-delay:.5s}
+#tilt{animation:float 5s ease-in-out infinite}
+.btn{box-shadow:0 6px 0 #b98500;transition:transform .15s}
+.btn:hover{transform:translateY(-3px) scale(1.04)}
+.btn:active{transform:translateY(4px);box-shadow:none}
+.chips span{transition:transform .2s}
+.chips span:hover{transform:perspective(300px) rotateX(18deg) translateY(-4px)}
+.videos{display:grid;gap:1rem}
+iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px}
+@keyframes rise{from{opacity:0;transform:translateY(40px) rotateX(-40deg)}}
+@keyframes float{50%{transform:translateY(-18px)}}
+</style>
+</head>
+<body>
+<canvas id="space" aria-hidden="true"></canvas>
+
+<header class="hero">
+  <div>
+    <h1>Mr.Salah Mansour</h1>
+    <p class="lead">ساينس تفهمه وتشوفه، من رابعة ابتدائي لتانية ثانوي.</p>
+    <p>خبرة 12 سنة في تدريس العلوم.</p>
+    <a class="btn" href="#join">احجز مكان لابنك</a> <a class="btn" href="student.html">دخول الطالب</a>
+  </div>
+  <div class="photo" id="tilt"><img id="teacher" src="salah.jpg" alt="مستر صلاح منصور"></div>
+</header>
+
+<main id="join">
+  <form id="form" novalidate>
+    <h2>سجّل ابنك</h2>
+    <fieldset><legend>ابنك في سنة كام؟</legend><div class="chips" id="grades"></div></fieldset>
+    <fieldset><legend>الفصل الدراسي</legend>
+      <div class="chips">
+        <label><input type="radio" name="term" value="الأول"><span>الترم الأول</span></label>
+        <label><input type="radio" name="term" value="الثاني"><span>الترم التاني</span></label>
+      </div>
+    </fieldset>
+    <label class="field">اسم الطالب<input name="name" autocomplete="name"></label>
+    <label class="field">رقم الطالب<input name="studentPhone" type="tel" inputmode="numeric" placeholder="01xxxxxxxxx" dir="ltr"></label>
+    <label class="field">كلمة سر للطالب (6 حروف أو أكتر)<input name="pass" type="password" autocomplete="new-password"></label>
+    <label class="field">رقم ولي الأمر<input name="parentPhone" type="tel" inputmode="numeric" placeholder="01xxxxxxxxx" dir="ltr"></label>
+    <fieldset><legend>هتدفع إزاي؟</legend><div class="chips" id="plans"></div></fieldset>
+    <fieldset><legend>الدفع</legend>
+      <p id="payInfo"></p>
+      <label class="field">رقم العملية أو الرقم اللي حوّلت منه (لو دفعت)<input name="payRef" dir="ltr"></label>
+    </fieldset>
+    <button class="btn" type="submit">ابعت التسجيل</button>
+    <p id="msg" role="status"></p>
+  </form>
+</main>
+<script>
+// عدّل القيم دي بس
+const CONFIG = {
+  SUPABASE_URL: "https://bporjecvphedqilooyry.supabase.co",
+  SUPABASE_KEY: "sb_publishable_7UVfY5_B1hv9f0f3T1tQzw_XdcfvDMu", // الصق هنا المفتاح اللي نسخته من Publishable key
+  PRICE: "300 جنيه في الشهر",
+  WALLET: "01278413553", // رقم فودافون كاش أو InstaPay
+  PAY_LINK: "" // اختياري
+};
+</script>
+<script>
+const $ = s => document.querySelector(s);
+const GRADES = ["رابعة ابتدائي","خامسة ابتدائي","سادسة ابتدائي","أولى إعدادي","تانية إعدادي","تالتة إعدادي","أولى ثانوي","تانية ثانوي"];
+const TERMS = ["الأول","الثاني"];
+// الأسعار بالجنيه: [الحصة، الشهر، الترم] — غيّرها من هنا أو من صفحة الأدمن (الأدمن بيغلب)
+const DEFAULT_PRICES = {
+  "رابعة ابتدائي": [60,300,500],
+  "خامسة ابتدائي": [80,400,650],
+  "سادسة ابتدائي": [100,350,700],
+  "أولى إعدادي": ["","",""],
+  "تانية إعدادي": ["","",""],
+  "تالتة إعدادي": ["","",""],
+  "أولى ثانوي": ["","",""],
+  "تانية ثانوي": ["","",""]
+};
+const PLANS = ["الحصة","الشهر","الترم"];
+const priceOf = (saved, g) => { const p = String(saved[g] || "").split(","); return p.length === 3 ? p : DEFAULT_PRICES[g]; };
+const digits = s => String(s || "").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\s/g, "");
+const api = async body => {
+  if (!CONFIG.SUPABASE_URL) throw new Error("no config");
+  const r = await fetch(CONFIG.SUPABASE_URL + "/rest/v1/rpc/api", { method: "POST", headers: { apikey: CONFIG.SUPABASE_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ d: body }) });
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+};
+const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
+</script>
+<script>
+$("#grades").innerHTML = GRADES.map(g => `<label><input type="radio" name="grade" value="${g}"><span>${g}</span></label>`).join("");
+
+// صورة المستر: بيجرب أكتر من اسم
+const img = $("#teacher"), tilt = $("#tilt");
+const names = ["jpeg", "jpg", "png"].map(x => "WhatsApp Image 2026-12-25 at 8.09.58 PM." + x);
+img.onerror = () => { const n = names.shift(); n ? img.src = encodeURI(n) : tilt.hidden = true; };
+if (img.complete && !img.naturalWidth) img.onerror();
+
+// المصاريف حسب السنة (من صفحة المستر)
+let prices = {};
+const info = $("#payInfo");
+$("#plans").innerHTML = PLANS.map(p => `<label><input type="radio" name="plan" value="${p}"><span></span></label>`).join("");
+const showPrice = () => {
+  const d = new FormData($("#form")), g = d.get("grade");
+  const p = g ? priceOf(prices, g) : [];
+  document.querySelectorAll("#plans span").forEach((s, i) => s.textContent = "بالـ" + PLANS[i].slice(2) + (p[i] ? `: ${p[i]} جنيه` : ""));
+  const amount = p[PLANS.indexOf(d.get("plan"))];
+  info.textContent = !g ? "اختار السنة عشان تظهر الأسعار." : !d.get("plan") ? "اختار نظام الدفع." : (amount ? `المطلوب: ${amount} جنيه. ` : "السعر لسه ما اتحددش، المستر هيبلغك. ") + (CONFIG.WALLET ? `حوّل على ${CONFIG.WALLET} واكتب رقم العملية.` : "");
+};
+$("#grades").onchange = $("#plans").onchange = showPrice; showPrice();
+api({ action: "prices" }).then(r => { prices = r.prices; showPrice(); }).catch(() => {});
+if (CONFIG.PAY_LINK) info.after(el("a", { href: CONFIG.PAY_LINK, target: "_blank", rel: "noopener", className: "btn", textContent: "ادفع أونلاين" }));
+
+// التسجيل
+$("#form").onsubmit = async e => {
+  e.preventDefault();
+  const form = e.target, msg = $("#msg"), btn = form.querySelector("button");
+  const data = Object.fromEntries(new FormData(form));
+  data.studentPhone = digits(data.studentPhone); data.parentPhone = digits(data.parentPhone);
+  const phone = /^01[0125]\d{8}$/;
+  if (!data.grade || !data.term) return msg.textContent = "اختار السنة الدراسية والترم.";
+  if (!data.plan) return msg.textContent = "اختار هتدفع بالحصة ولا بالشهر ولا بالترم.";
+  if (!data.name.trim()) return msg.textContent = "اكتب اسم الطالب.";
+  if (!phone.test(data.studentPhone) || !phone.test(data.parentPhone)) return msg.textContent = "اكتب رقم موبايل صحيح من 11 رقم.";
+  if (data.pass.length < 6) return msg.textContent = "كلمة السر لازم تكون 6 حروف أو أكتر.";
+  btn.disabled = true; msg.textContent = "بنبعت البيانات…";
+  try {
+    const r = await api({ action: "register", ...data });
+    if (r.ok) { form.reset(); showPrice(); msg.textContent = "تم التسجيل. ادخل من دخول الطالب، ولو هتدفع بالحصة اختار الحصة من هناك."; }
+    else msg.textContent = r.error === "exists" ? "الرقم ده متسجل قبل كده." : "التسجيل ما تمش. راجع البيانات.";
+  } catch { msg.textContent = "البيانات ما وصلتش. اتأكد من النت وحاول تاني."; }
+  btn.disabled = false;
+};
+
+// صورة 3D بتتحرك مع الماوس
+tilt.onpointermove = e => {
+  const b = tilt.getBoundingClientRect();
+  img.style.transform = `rotateY(${((e.clientX - b.left) / b.width - .5) * 24}deg) rotateX(${(.5 - (e.clientY - b.top) / b.height) * 18}deg)`;
+};
+tilt.onpointerleave = () => img.style.transform = "";
+
+// خلفية 3D: ذرة و DNA
+const cv = $("#space"), cx = cv.getContext("2d");
+let W, H, mx = 0, my = 0;
+const resize = () => { W = cv.width = innerWidth; H = cv.height = innerHeight; };
+addEventListener("resize", resize); resize();
+addEventListener("pointermove", e => { mx = e.clientX / W - .5; my = e.clientY / H - .5; });
+const stars = Array.from({ length: 160 }, () => [0, 0, 0].map(() => (Math.random() - .5) * 2));
+function draw(t) {
+  const items = [], S = Math.min(W, H), wide = W > 750;
+  const add = (x, y, z, r, color, ox, oy) => {
+    const ry = mx * .8, x1 = x * Math.cos(ry) + z * Math.sin(ry), z1 = z * Math.cos(ry) - x * Math.sin(ry), f = 3 / (3 + z1);
+    items.push([z1, ox + x1 * f * S, oy + (y + my * z1 * .5) * f * S, r * f * S, color]);
+  };
+  stars.forEach(([x, y, z]) => { const a = t / 20000; add(x * Math.cos(a) - z * Math.sin(a), y, x * Math.sin(a) + z * Math.cos(a), .003, "#8fb4ff", W / 2, H / 2); });
+  const ax = wide ? W * .22 : W / 2, ay = H * .5;
+  add(0, 0, 0, .06, "#ffc83d", ax, ay);
+  for (let k = 0; k < 3; k++) {
+    const tilt = k * Math.PI / 3 + t / 6000;
+    const orbit = (a, r, color) => { const x = Math.cos(a) * .42, y = Math.sin(a) * .14; add(x * Math.cos(tilt) - y * Math.sin(tilt), x * Math.sin(tilt) + y * Math.cos(tilt), Math.sin(a) * .3, r, color, ax, ay); };
+    for (let i = 0; i < 70; i++) orbit(i / 70 * 6.283, .003, "#35d6c0");
+    orbit(t / 500 + k * 2, .022, "#fff");
+  }
+  const dx = wide ? W * .98 : W * .95;
+  for (let i = 0; i < 30; i++) {
+    const a = i * .45 + t / 900 + scrollY / 200, y = (i - 15) * .075, x = Math.cos(a) * .15, z = Math.sin(a) * .3;
+    add(x, y, z, .018, "#35d6c0", dx, H / 2); add(-x, y, -z, .018, "#ff6fa8", dx, H / 2);
+    for (let s = 1; s < 8; s++) add(x - x * s / 4, y, z - z * s / 4, .003, "#8fb4ff", dx, H / 2);
+  }
+  cx.clearRect(0, 0, W, H);
+  items.sort((a, b) => b[0] - a[0]).forEach(([, x, y, r, c]) => { cx.fillStyle = c; cx.beginPath(); cx.arc(x, y, Math.max(r, .5), 0, 6.283); cx.fill(); });
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+</script>
+<script>
+api({ action: "prices" }).then(({ settings: s }) => {
+  if (s.schedule) {
+    const box = el("section", { className: "box" });
+    const p = el("p", { textContent: s.schedule }); p.style.whiteSpace = "pre-line";
+    box.append(el("h2", { textContent: "مواعيد المجموعات" }), p); $("#join").prepend(box);
+  }
+  if (/^01\d{9}$/.test(s.whatsapp)) {
+    const a = el("a", { href: "https://wa.me/2" + s.whatsapp, target: "_blank", rel: "noopener", className: "btn", textContent: "💬 واتساب" });
+    a.style.cssText = "position:fixed;left:16px;bottom:16px;background:#25d366;z-index:5";
+    document.body.append(a);
+  }
+}).catch(() => {});
+</script>
+</body>
+</html>

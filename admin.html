@@ -1,0 +1,179 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><style>
+:root{--bg:#0b1f4d;--panel:#ffffff;--ink:#10203f;--sun:#ffc83d;--mint:#35d6c0}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Cairo,Tahoma,sans-serif;background:var(--bg);color:#fff;line-height:1.7}
+#space{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+.hero{min-height:100vh;display:grid;grid-template-columns:1.2fr 1fr;align-items:center;gap:2rem;max-width:1100px;margin:auto;padding:2rem}
+h1{font-size:clamp(2.6rem,7vw,5rem);font-weight:900;line-height:1.25}
+.lead{font-size:1.5rem;color:var(--mint);margin:.5rem 0}
+.photo{perspective:800px}
+.photo img{display:block;width:100%;max-width:380px;aspect-ratio:4/5;object-fit:cover;margin:auto;border-radius:50% 50% 24px 24px;border:6px solid var(--sun);box-shadow:0 30px 60px #0008;transition:transform .15s}
+.btn{display:inline-block;margin-top:1rem;padding:.8rem 2rem;border:0;border-radius:99px;background:var(--sun);color:var(--ink);font:700 1.1rem Cairo,sans-serif;cursor:pointer;text-decoration:none}
+.btn:disabled{opacity:.5}
+main{padding:3rem 1rem}
+form,.box{max-width:640px;margin:auto;background:var(--panel);color:var(--ink);padding:2rem;border-radius:24px}
+fieldset{border:0;margin:1rem 0}
+legend{font-weight:700;margin-bottom:.5rem}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem}
+.chips input{position:absolute;opacity:0}
+.chips span{display:block;padding:.4rem 1rem;border:2px solid #cbd5ea;border-radius:12px;cursor:pointer}
+.chips input:checked+span{background:var(--bg);border-color:var(--bg);color:#fff}
+.chips input:focus-visible+span{outline:3px solid var(--mint)}
+.field{display:block;font-weight:700;margin:1rem 0}
+input:not([type=radio]),select{width:100%;padding:.7rem;border:2px solid #cbd5ea;border-radius:10px;font:inherit}
+#msg{margin-top:1rem;font-weight:700}
+.wide{max-width:1100px;margin:2rem auto}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap}
+th,td{padding:.6rem;border-bottom:1px solid #ddd;text-align:right}
+[hidden]{display:none}
+@media(max-width:750px){.hero{grid-template-columns:1fr;text-align:center}}
+.hero>div:first-child>*{animation:rise .8s both}
+.hero h1{text-shadow:0 4px 0 #1d4fa8,0 8px 0 #163b80,0 20px 30px #0008}
+.hero .lead{animation-delay:.2s}.hero p{animation-delay:.3s}.hero .btn{animation-delay:.5s}
+#tilt{animation:float 5s ease-in-out infinite}
+.btn{box-shadow:0 6px 0 #b98500;transition:transform .15s}
+.btn:hover{transform:translateY(-3px) scale(1.04)}
+.btn:active{transform:translateY(4px);box-shadow:none}
+.chips span{transition:transform .2s}
+.chips span:hover{transform:perspective(300px) rotateX(18deg) translateY(-4px)}
+.videos{display:grid;gap:1rem}
+iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px}
+@keyframes rise{from{opacity:0;transform:translateY(40px) rotateX(-40deg)}}
+@keyframes float{50%{transform:translateY(-18px)}}
+</style><title>لوحة المستر</title></head><body>
+<form id="login" class="wide"><h2>لوحة المستر</h2><label class="field">كلمة السر<input type="password" id="pass"></label><button class="btn">دخول</button><p id="msg"></p></form>
+<div id="panel" hidden>
+<section class="box wide"><h2 id="total"></h2><h3>طلبات الدفع</h3><div class="scroll"><table id="payments"></table></div></section>
+<section class="box wide"><h2>المصاريف</h2><select id="pGrade"></select><label class="field">سعر الحصة<input id="p0" type="number" min="0"></label><label class="field">سعر الشهر<input id="p1" type="number" min="0"></label><label class="field">سعر الترم<input id="p2" type="number" min="0"></label><button class="btn" id="savePrice">احفظ المصاريف</button></section>
+<section class="box wide"><h2>الفيديوهات</h2><select id="vGrade"></select><select id="vTerm"></select><input id="title" placeholder="اسم الدرس"><input id="url" placeholder="رابط الفيديو من Supabase" dir="ltr"><button class="btn" id="addVideo">ضيف الفيديو</button><div class="scroll"><table id="videos"></table></div></section>
+<section class="box wide"><h2 id="count"></h2><input id="search" placeholder="دوّر بالاسم أو الرقم أو السنة"><div class="scroll"><table id="students"></table></div></section>
+</div>
+<script>
+// عدّل القيم دي بس
+const CONFIG = {
+  SUPABASE_URL: "https://bporjecvphedqilooyry.supabase.co",
+  SUPABASE_KEY: "sb_publishable_7UVfY5_B1hv9f0f3T1tQzw_XdcfvDMu", // الصق هنا المفتاح اللي نسخته من Publishable key
+  PRICE: "300 جنيه في الشهر",
+  WALLET: "01278413553", // رقم فودافون كاش أو InstaPay
+  PAY_LINK: "" // اختياري
+};
+</script><script>
+const $ = s => document.querySelector(s);
+const GRADES = ["رابعة ابتدائي","خامسة ابتدائي","سادسة ابتدائي","أولى إعدادي","تانية إعدادي","تالتة إعدادي","أولى ثانوي","تانية ثانوي"];
+const TERMS = ["الأول","الثاني"];
+// الأسعار بالجنيه: [الحصة، الشهر، الترم] — غيّرها من هنا أو من صفحة الأدمن (الأدمن بيغلب)
+const DEFAULT_PRICES = {
+  "رابعة ابتدائي": [60,300,500],
+  "خامسة ابتدائي": [80,400,650],
+  "سادسة ابتدائي": [100,350,700],
+  "أولى إعدادي": ["","",""],
+  "تانية إعدادي": ["","",""],
+  "تالتة إعدادي": ["","",""],
+  "أولى ثانوي": ["","",""],
+  "تانية ثانوي": ["","",""]
+};
+const PLANS = ["الحصة","الشهر","الترم"];
+const priceOf = (saved, g) => { const p = String(saved[g] || "").split(","); return p.length === 3 ? p : DEFAULT_PRICES[g]; };
+const digits = s => String(s || "").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\s/g, "");
+const api = async body => {
+  if (!CONFIG.SUPABASE_URL) throw new Error("no config");
+  const r = await fetch(CONFIG.SUPABASE_URL + "/rest/v1/rpc/api", { method: "POST", headers: { apikey: CONFIG.SUPABASE_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ d: body }) });
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+};
+const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
+</script><script>
+let db, password = "";
+const options = (id, list) => $(id).append(...list.map(x => el("option", { textContent: x })));
+options("#pGrade", GRADES); options("#vGrade", GRADES); options("#vTerm", TERMS);
+
+async function send(body) {
+  try {
+    const r = await api({ ...body, password });
+    if (!r.ok) return alert("كلمة السر غلط أو محاولات كتير. استنى ربع ساعة.");
+    db = r; render(); return true;
+  } catch { alert("مفيش اتصال. راجع config."); }
+}
+const button = (textContent, onclick) => el("button", { textContent, onclick, type: "button" });
+function row(values, ...controls) {
+  const tr = el("tr");
+  values.forEach(v => tr.insertCell().textContent = v);
+  controls.forEach(c => tr.insertCell().append(c));
+  return tr;
+}
+function render() {
+  priceOf(db.prices, $("#pGrade").value).forEach((v, i) => $("#p" + i).value = v);
+  $("#videos").replaceChildren(...db.videos.map(v => row([v.grade, v.term, v.title],
+    button("امسح", () => confirm("تمسح الفيديو؟") && send({ action: "delVideo", id: v.id })))));
+  const wait = db.payments.filter(p => p.status === "pending");
+  $("#total").textContent = `مستني تأكيد: ${wait.length} — إجمالي المؤكد: ${db.total} جنيه`;
+  $("#payments").replaceChildren(row(["الطالب","رقمه","السنة","النظام","الحصة / الترم","المبلغ","رقم العملية"]), ...wait.map(p =>
+    row([p.name, p.phone, p.grade, p.plan, p.title || p.term, p.amount ?? "", p.ref],
+      button("تأكيد", () => confirm("الفلوس وصلت فعلاً؟") && send({ action: "decide", id: p.id, yes: true })),
+      button("رفض", () => confirm("ترفض الطلب؟") && send({ action: "decide", id: p.id, yes: false })))));
+  const q = $("#search").value.trim();
+  const shown = db.students.filter(s => [s.name, s.phone, s.grade].join(" ").includes(q));
+  $("#count").textContent = `الطلاب: ${shown.length}`;
+  $("#students").replaceChildren(row(["الاسم","السنة","رقم الطالب","ولي الأمر"]), ...shown.map(s =>
+    row([s.name, s.grade, s.phone, s.parentPhone], button("كلمة سر جديدة", async () => {
+      const pass = prompt("كلمة السر الجديدة (6 حروف أو أكتر)");
+      if (pass && pass.length >= 6 && await send({ action: "reset", phone: s.phone, pass })) alert("اتغيرت");
+    }))));
+}
+$("#login").onsubmit = async e => {
+  e.preventDefault(); password = $("#pass").value;
+  if (await send({ action: "list" })) { $("#login").hidden = true; $("#panel").hidden = false; }
+};
+$("#search").oninput = render;
+$("#pGrade").onchange = render;
+$("#savePrice").onclick = async () => await send({ action: "price", grade: $("#pGrade").value, price: [0,1,2].map(i => $("#p" + i).value).join(",") }) && alert("اتحفظ");
+$("#addVideo").onclick = async () => {
+  const title = $("#title").value.trim(), url = $("#url").value.trim();
+  if (!title || !url) return alert("اكتب اسم الدرس والرابط");
+  if (await send({ action: "addVideo", grade: $("#vGrade").value, term: $("#vTerm").value, title, url })) $("#title").value = $("#url").value = "";
+};
+</script><script>
+$("#url").placeholder = "اسم ملف الفيديو في Supabase (أو رابط YouTube)";
+const pdf = el("input", { placeholder: "اسم ملف الملزمة PDF (اختياري)", dir: "ltr" });
+const quiz = el("textarea", { placeholder: "الامتحان (اختياري): كل سؤال في سطر\nالسؤال | الإجابة الصح | غلط | غلط", rows: 5 });
+quiz.style.cssText = "width:100%;font:inherit";
+$("#addVideo").before(pdf, quiz);
+$("#addVideo").textContent = "احفظ المحاضرة";
+let editing = "";
+$("#addVideo").onclick = async () => {
+  const title = $("#title").value.trim(), url = $("#url").value.trim();
+  const q = quiz.value.split("\n").filter(l => l.trim()).map(l => l.split("|").map(x => x.trim()));
+  if (!title || !url) return alert("اكتب اسم الدرس والفيديو");
+  if (q.some(x => x.length < 3 || x.some(y => !y))) return alert("كل سؤال لازم: السؤال | الصح | غلط");
+  if (await send({ action: "saveVideo", id: editing, grade: $("#vGrade").value, term: $("#vTerm").value, title, url, pdf: pdf.value.trim(), quiz: q })) {
+    editing = ""; $("#title").value = $("#url").value = pdf.value = quiz.value = ""; alert("اتحفظ");
+  }
+};
+const extra = el("section", { className: "box wide" });
+const wa = el("input", { placeholder: "رقم واتساب المستر 01xxxxxxxxx", dir: "ltr" });
+const times = el("textarea", { placeholder: "مواعيد المجموعات", rows: 4 }); times.style.cssText = quiz.style.cssText;
+const save = el("button", { type: "button", className: "btn", textContent: "احفظ" });
+save.onclick = async () => {
+  const n = digits(wa.value), t = times.value;
+  if (await send({ action: "setting", key: "whatsapp", value: n }) && await send({ action: "setting", key: "schedule", value: t })) alert("اتحفظ");
+};
+const marks = el("table");
+extra.append(el("h2", { textContent: "واتساب ومواعيد" }), wa, times, save, el("h2", { textContent: "درجات الامتحانات" }), marks);
+$("#panel").append(extra);
+const baseRender = render;
+render = function () {
+  baseRender();
+  [...$("#videos").rows].forEach((tr, i) => {
+    const v = db.videos[i];
+    tr.insertCell().append(button("تعديل", () => {
+      editing = v.id; $("#vGrade").value = v.grade; $("#vTerm").value = v.term; $("#title").value = v.title; $("#url").value = v.url;
+      pdf.value = v.pdf || ""; quiz.value = (v.quiz || []).map(x => x.join(" | ")).join("\n"); $("#title").scrollIntoView();
+    }));
+  });
+  wa.value = db.settings.whatsapp || ""; times.value = db.settings.schedule || "";
+  marks.replaceChildren(...db.results.map(r => row([r.name, r.title, r.score])));
+};
+</script>
+</body></html>
