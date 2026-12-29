@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<style>
+:root{--bg:#0b1f4d;--panel:#ffffff;--ink:#10203f;--sun:#ffc83d;--mint:#35d6c0}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Cairo,Tahoma,sans-serif;background:var(--bg);color:#fff;line-height:1.7}
+#space{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+.hero{min-height:100vh;display:grid;grid-template-columns:1.2fr 1fr;align-items:center;gap:2rem;max-width:1100px;margin:auto;padding:2rem}
+h1{font-size:clamp(2.6rem,7vw,5rem);font-weight:900;line-height:1.25}
+.lead{font-size:1.5rem;color:var(--mint);margin:.5rem 0}
+.photo{perspective:800px}
+.photo img{display:block;width:100%;max-width:380px;aspect-ratio:4/5;object-fit:cover;margin:auto;border-radius:50% 50% 24px 24px;border:6px solid var(--sun);box-shadow:0 30px 60px #0008;transition:transform .15s}
+.btn{display:inline-block;margin-top:1rem;padding:.8rem 2rem;border:0;border-radius:99px;background:var(--sun);color:var(--ink);font:700 1.1rem Cairo,sans-serif;cursor:pointer;text-decoration:none}
+.btn:disabled{opacity:.5}
+main{padding:3rem 1rem}
+form,.box{max-width:640px;margin:auto;background:var(--panel);color:var(--ink);padding:2rem;border-radius:24px}
+fieldset{border:0;margin:1rem 0}
+legend{font-weight:700;margin-bottom:.5rem}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem}
+.chips input{position:absolute;opacity:0}
+.chips span{display:block;padding:.4rem 1rem;border:2px solid #cbd5ea;border-radius:12px;cursor:pointer}
+.chips input:checked+span{background:var(--bg);border-color:var(--bg);color:#fff}
+.chips input:focus-visible+span{outline:3px solid var(--mint)}
+.field{display:block;font-weight:700;margin:1rem 0}
+input:not([type=radio]),select{width:100%;padding:.7rem;border:2px solid #cbd5ea;border-radius:10px;font:inherit}
+#msg{margin-top:1rem;font-weight:700}
+.wide{max-width:1100px;margin:2rem auto}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap}
+th,td{padding:.6rem;border-bottom:1px solid #ddd;text-align:right}
+[hidden]{display:none}
+@media(max-width:750px){.hero{grid-template-columns:1fr;text-align:center}}
+.hero>div:first-child>*{animation:rise .8s both}
+.hero h1{text-shadow:0 4px 0 #1d4fa8,0 8px 0 #163b80,0 20px 30px #0008}
+.hero .lead{animation-delay:.2s}.hero p{animation-delay:.3s}.hero .btn{animation-delay:.5s}
+#tilt{animation:float 5s ease-in-out infinite}
+.btn{box-shadow:0 6px 0 #b98500;transition:transform .15s}
+.btn:hover{transform:translateY(-3px) scale(1.04)}
+.btn:active{transform:translateY(4px);box-shadow:none}
+.chips span{transition:transform .2s}
+.chips span:hover{transform:perspective(300px) rotateX(18deg) translateY(-4px)}
+.videos{display:grid;gap:1rem}
+iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px}
+@keyframes rise{from{opacity:0;transform:translateY(40px) rotateX(-40deg)}}
+@keyframes float{50%{transform:translateY(-18px)}}
+.lesson{border:2px solid #cbd5ea;border-radius:16px;padding:1rem;margin:.8rem 0}
+.lesson.open{border-color:var(--mint)}
+.lesson .btn{font-size:.9rem;padding:.4rem 1rem}
+#pay{margin-top:2rem;padding-top:1rem;border-top:2px dashed #cbd5ea}
+video{width:100%;border-radius:12px;background:#000}
+</style>
+<style>textarea{width:100%;font:inherit;padding:.6rem;border:2px solid #cbd5ea;border-radius:10px}#clock{position:sticky;top:0;background:#ffc83d;text-align:center;font-weight:900;border-radius:10px}</style><title>امتحانات المستر</title></head><body>
+<form id="login" class="wide"><h2>امتحانات المستر</h2><label class="field">كلمة سر الأدمن<input id="pass" type="password"></label><button class="btn">دخول</button></form>
+<div id="panel" hidden>
+<section class="box wide"><h2>امتحان جديد</h2><input id="title" placeholder="اسم الامتحان"><select id="grade"></select><label class="field">الوقت بالدقايق<input id="minutes" type="number" min="1" value="30"></label><div id="qs"></div><span id="add"></span></section>
+<section class="box wide"><h2>الامتحانات</h2><div id="tests"></div></section>
+<section class="box wide"><h2>إجابات الطلاب</h2><div id="answers"></div></section></div>
+<script>
+const CONFIG = {
+  SUPABASE_URL: "https://bporjecvphedqilooyry.supabase.co",
+  SUPABASE_KEY: "sb_publishable_7UVfY5_B1hv9f0f3T1tQzw_XdcfvDMu", // الصق هنا المفتاح اللي نسخته من Publishable key
+  PRICE: "300 جنيه في الشهر",
+  WALLET: "01278413553", // رقم فودافون كاش أو InstaPay
+  PAY_LINK: "" // اختياري
+}; // حط بيانات الربط هنا
+const $ = s => document.querySelector(s);
+const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
+const btn = (textContent, onclick) => el("button", { type: "button", className: "btn", textContent, onclick });
+const api = async body => {
+  const r = await fetch(CONFIG.SUPABASE_URL + "/rest/v1/rpc/test", { method: "POST", headers: { apikey: CONFIG.SUPABASE_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ d: body }) });
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+};
+let password = "";
+$("#grade").append(...["رابعة ابتدائي","خامسة ابتدائي","سادسة ابتدائي","أولى إعدادي","تانية إعدادي","تالتة إعدادي","أولى ثانوي","تانية ثانوي"].map(g => el("option", { textContent: g })));
+function addQuestion(type) {
+  const card = el("div", { className: "lesson" }); card.dataset.type = type;
+  card.append(el("h4", { textContent: type === "mcq" ? "سؤال اختياري (علّم على الإجابة الصح)" : "سؤال مقالي" }), el("textarea", { placeholder: "اكتب السؤال", rows: 2 }), el("input", { type: "number", min: 1, value: 1, className: "points", title: "الدرجة" }));
+  const name = "c" + Math.random();
+  if (type === "mcq") for (let i = 0; i < 4; i++) {
+    const line = el("label"); line.style.display = "flex";
+    line.append(el("input", { type: "radio", name, checked: !i }), el("input", { className: "choice", placeholder: "اختيار " + (i + 1) + (i > 1 ? " (اختياري)" : "") }));
+    card.append(line);
+  }
+  card.append(btn("امسح السؤال", () => card.remove())); $("#qs").append(card);
+}
+$("#add").append(btn("+ اختياري", () => addQuestion("mcq")), " ", btn("+ مقالي", () => addQuestion("essay")), " ", btn("انشر الامتحان", async () => {
+  const questions = [];
+  for (const c of $("#qs").children) {
+    const q = { type: c.dataset.type, q: c.querySelector("textarea").value.trim(), points: Number(c.querySelector(".points").value) || 1 };
+    if (!q.q) return alert("فيه سؤال فاضي");
+    if (q.type === "mcq") {
+      const lines = [...c.querySelectorAll("label")].map(l => ({ right: l.children[0].checked, text: l.children[1].value.trim() }));
+      const right = lines.find(l => l.right);
+      q.choices = [right.text, ...lines.filter(l => !l.right && l.text).map(l => l.text)];
+      if (!right.text || q.choices.length < 2 || new Set(q.choices).size < q.choices.length) return alert("كل سؤال اختياري محتاج إجابة صح واختيار تاني مختلف");
+    }
+    questions.push(q);
+  }
+  const title = $("#title").value.trim();
+  if (!title || !questions.length) return alert("اكتب الاسم وضيف سؤال");
+  if (await send({ action: "admin_add", title, grade: $("#grade").value, minutes: $("#minutes").value, questions })) { $("#qs").replaceChildren(); $("#title").value = ""; alert("اتنشر"); }
+}));
+async function send(body) {
+  try {
+    const r = await api({ action: "admin", ...body, password });
+    if (!r.ok) return alert("كلمة السر غلط.");
+    render(r); return true;
+  } catch { alert("مفيش اتصال."); }
+}
+function render(r) {
+  $("#tests").replaceChildren(...r.tests.map(t => {
+    const d = el("div", { className: "lesson" });
+    d.append(el("h4", { textContent: `${t.title} — ${t.grade} — ${t.minutes} دقيقة` }), btn("امسح", () => confirm("هيتمسح بدرجاته. متأكد؟") && send({ action: "admin_del", id: t.id })));
+    return d;
+  }));
+  $("#answers").replaceChildren(...r.attempts.map(a => {
+    const d = el("details", { className: "lesson" });
+    d.append(el("summary", { textContent: `${a.name} — ${a.title}: ${a.result.score} من ${a.result.total}` + (a.result.pending ? " (محتاج تصحيح)" : "") }));
+    const marks = [];
+    a.questions.forEach((q, i) => {
+      if (q.type !== "essay") return;
+      const m = el("input", { type: "number", min: 0, max: q.points, value: a.marks[i] ?? "", placeholder: "الدرجة من " + q.points });
+      marks.push([i, m, q.points]);
+      const ans = el("p", { textContent: a.answers[i] || "(ما جاوبش)" }); ans.style.whiteSpace = "pre-line";
+      d.append(el("b", { textContent: q.q }), ans, m);
+    });
+    if (marks.length) d.append(btn("احفظ التصحيح", () => send({ action: "admin_mark", phone: a.phone, id: a.id,
+      marks: Object.fromEntries(marks.filter(([, m]) => m.value !== "").map(([i, m, max]) => [i, Math.min(Math.max(+m.value, 0), max)])) })));
+    return d;
+  }));
+}
+$("#login").onsubmit = async e => { e.preventDefault(); password = $("#pass").value; if (await send({})) { $("#login").hidden = true; $("#panel").hidden = false; addQuestion("mcq"); } };
+</script></body></html>

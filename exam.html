@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<style>
+:root{--bg:#0b1f4d;--panel:#ffffff;--ink:#10203f;--sun:#ffc83d;--mint:#35d6c0}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Cairo,Tahoma,sans-serif;background:var(--bg);color:#fff;line-height:1.7}
+#space{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+.hero{min-height:100vh;display:grid;grid-template-columns:1.2fr 1fr;align-items:center;gap:2rem;max-width:1100px;margin:auto;padding:2rem}
+h1{font-size:clamp(2.6rem,7vw,5rem);font-weight:900;line-height:1.25}
+.lead{font-size:1.5rem;color:var(--mint);margin:.5rem 0}
+.photo{perspective:800px}
+.photo img{display:block;width:100%;max-width:380px;aspect-ratio:4/5;object-fit:cover;margin:auto;border-radius:50% 50% 24px 24px;border:6px solid var(--sun);box-shadow:0 30px 60px #0008;transition:transform .15s}
+.btn{display:inline-block;margin-top:1rem;padding:.8rem 2rem;border:0;border-radius:99px;background:var(--sun);color:var(--ink);font:700 1.1rem Cairo,sans-serif;cursor:pointer;text-decoration:none}
+.btn:disabled{opacity:.5}
+main{padding:3rem 1rem}
+form,.box{max-width:640px;margin:auto;background:var(--panel);color:var(--ink);padding:2rem;border-radius:24px}
+fieldset{border:0;margin:1rem 0}
+legend{font-weight:700;margin-bottom:.5rem}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem}
+.chips input{position:absolute;opacity:0}
+.chips span{display:block;padding:.4rem 1rem;border:2px solid #cbd5ea;border-radius:12px;cursor:pointer}
+.chips input:checked+span{background:var(--bg);border-color:var(--bg);color:#fff}
+.chips input:focus-visible+span{outline:3px solid var(--mint)}
+.field{display:block;font-weight:700;margin:1rem 0}
+input:not([type=radio]),select{width:100%;padding:.7rem;border:2px solid #cbd5ea;border-radius:10px;font:inherit}
+#msg{margin-top:1rem;font-weight:700}
+.wide{max-width:1100px;margin:2rem auto}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap}
+th,td{padding:.6rem;border-bottom:1px solid #ddd;text-align:right}
+[hidden]{display:none}
+@media(max-width:750px){.hero{grid-template-columns:1fr;text-align:center}}
+.hero>div:first-child>*{animation:rise .8s both}
+.hero h1{text-shadow:0 4px 0 #1d4fa8,0 8px 0 #163b80,0 20px 30px #0008}
+.hero .lead{animation-delay:.2s}.hero p{animation-delay:.3s}.hero .btn{animation-delay:.5s}
+#tilt{animation:float 5s ease-in-out infinite}
+.btn{box-shadow:0 6px 0 #b98500;transition:transform .15s}
+.btn:hover{transform:translateY(-3px) scale(1.04)}
+.btn:active{transform:translateY(4px);box-shadow:none}
+.chips span{transition:transform .2s}
+.chips span:hover{transform:perspective(300px) rotateX(18deg) translateY(-4px)}
+.videos{display:grid;gap:1rem}
+iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px}
+@keyframes rise{from{opacity:0;transform:translateY(40px) rotateX(-40deg)}}
+@keyframes float{50%{transform:translateY(-18px)}}
+.lesson{border:2px solid #cbd5ea;border-radius:16px;padding:1rem;margin:.8rem 0}
+.lesson.open{border-color:var(--mint)}
+.lesson .btn{font-size:.9rem;padding:.4rem 1rem}
+#pay{margin-top:2rem;padding-top:1rem;border-top:2px dashed #cbd5ea}
+video{width:100%;border-radius:12px;background:#000}
+</style>
+<style>textarea{width:100%;font:inherit;padding:.6rem;border:2px solid #cbd5ea;border-radius:10px}#clock{position:sticky;top:0;background:#ffc83d;text-align:center;font-weight:900;border-radius:10px}</style><title>الامتحان</title></head><body>
+<form id="login" class="wide"><h2>دخول الامتحان</h2><label class="field">رقم تليفونك<input id="phone" type="tel" dir="ltr"></label><label class="field">كلمة السر<input id="pass" type="password"></label><button class="btn">دخول</button></form>
+<main id="box" class="box wide" hidden></main>
+<script>
+const CONFIG = {
+  SUPABASE_URL: "https://bporjecvphedqilooyry.supabase.co",
+  SUPABASE_KEY: "sb_publishable_7UVfY5_B1hv9f0f3T1tQzw_XdcfvDMu", // الصق هنا المفتاح اللي نسخته من Publishable key
+  PRICE: "300 جنيه في الشهر",
+  WALLET: "01278413553", // رقم فودافون كاش أو InstaPay
+  PAY_LINK: "" // اختياري
+};// حط بيانات الربط هنا
+const $ = s => document.querySelector(s);
+const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
+const btn = (textContent, onclick) => el("button", { type: "button", className: "btn", textContent, onclick });
+const api = async body => {
+  const r = await fetch(CONFIG.SUPABASE_URL + "/rest/v1/rpc/test", { method: "POST", headers: { apikey: CONFIG.SUPABASE_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ d: body }) });
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+};
+let auth = JSON.parse(sessionStorage.getItem("auth") || "null"), timer;
+async function send(body) {
+  try { const r = await api({ ...auth, ...body }); if (r.ok) return r; alert("راجع رقمك وكلمة السر."); }
+  catch { alert("مفيش اتصال. حاول تاني."); }
+}
+async function list() {
+  const r = await send({ action: "list" }); if (!r) return;
+  clearInterval(timer); $("#login").hidden = true; $("#box").hidden = false;
+  $("#box").replaceChildren(el("h2", { textContent: r.tests.length ? "امتحاناتك" : "مفيش امتحانات دلوقتي." }), ...r.tests.map(t => {
+    const d = el("div", { className: "lesson" });
+    d.append(el("h4", { textContent: `${t.title} — ${t.minutes} دقيقة` }));
+    if (t.over) d.append(el("p", { textContent: `درجتك: ${t.result.score} من ${t.result.total}` + (t.result.pending ? " (المقالي لسه بيتصحح)" : "") }));
+    else d.append(btn("ابدأ / كمّل", () => confirm("الوقت هيبدأ ومش هيقف. تبدأ؟") && start(t.id)));
+    return d;
+  }));
+}
+async function start(id) {
+  const r = await send({ action: "start", id }); if (!r) return;
+  if (!r.questions) return list();
+  const f = el("form"), clock = el("p", { id: "clock" });
+  r.questions.forEach((q, i) => {
+    const set = el("fieldset"); set.append(el("legend", { textContent: `${i + 1}. ${q.q} (${q.points} درجة)` }));
+    if (q.type === "essay") set.append(el("textarea", { name: i, rows: 5, value: r.answers[i] || "" }));
+    else q.choices.forEach(c => {
+      const l = el("label"); l.style.display = "block";
+      l.append(el("input", { type: "radio", name: i, value: c, checked: r.answers[i] === c }), " " + c); set.append(l);
+    });
+    f.append(set);
+  });
+  const answers = () => Object.fromEntries(new FormData(f));
+  const submit = async () => { clearInterval(timer); if (await send({ action: "submit", id, answers: answers() })) list(); };
+  f.append(el("button", { className: "btn", textContent: "سلّم الامتحان" }));
+  f.onsubmit = e => { e.preventDefault(); confirm("تسلّم؟ مش هتقدر تعدل.") && submit(); };
+  $("#box").replaceChildren(el("h2", { textContent: r.title }), clock, f);
+  const end = Date.now() + r.left * 1000; let n = 0;
+  timer = setInterval(() => {
+    const s = Math.max(0, Math.round((end - Date.now()) / 1000));
+    clock.textContent = `⏱ ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    if (!s) submit(); else if (++n % 20 === 0) api({ ...auth, action: "save", id, answers: answers() }).catch(() => {});
+  }, 1000);
+}
+$("#login").onsubmit = e => { e.preventDefault(); auth = { phone: $("#phone").value.trim(), pass: $("#pass").value }; list(); };
+if (auth) list();
+</script></body></html>
