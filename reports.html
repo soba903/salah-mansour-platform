@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<style>
+:root{--bg:#0b1f4d;--panel:#ffffff;--ink:#10203f;--sun:#ffc83d;--mint:#35d6c0}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Cairo,Tahoma,sans-serif;background:var(--bg);color:#fff;line-height:1.7}
+#space{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+.hero{min-height:100vh;display:grid;grid-template-columns:1.2fr 1fr;align-items:center;gap:2rem;max-width:1100px;margin:auto;padding:2rem}
+h1{font-size:clamp(2.6rem,7vw,5rem);font-weight:900;line-height:1.25}
+.lead{font-size:1.5rem;color:var(--mint);margin:.5rem 0}
+.photo{perspective:800px}
+.photo img{display:block;width:100%;max-width:380px;aspect-ratio:4/5;object-fit:cover;margin:auto;border-radius:50% 50% 24px 24px;border:6px solid var(--sun);box-shadow:0 30px 60px #0008;transition:transform .15s}
+.btn{display:inline-block;margin-top:1rem;padding:.8rem 2rem;border:0;border-radius:99px;background:var(--sun);color:var(--ink);font:700 1.1rem Cairo,sans-serif;cursor:pointer;text-decoration:none}
+.btn:disabled{opacity:.5}
+main{padding:3rem 1rem}
+form,.box{max-width:640px;margin:auto;background:var(--panel);color:var(--ink);padding:2rem;border-radius:24px}
+fieldset{border:0;margin:1rem 0}
+legend{font-weight:700;margin-bottom:.5rem}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem}
+.chips input{position:absolute;opacity:0}
+.chips span{display:block;padding:.4rem 1rem;border:2px solid #cbd5ea;border-radius:12px;cursor:pointer}
+.chips input:checked+span{background:var(--bg);border-color:var(--bg);color:#fff}
+.chips input:focus-visible+span{outline:3px solid var(--mint)}
+.field{display:block;font-weight:700;margin:1rem 0}
+input:not([type=radio]),select{width:100%;padding:.7rem;border:2px solid #cbd5ea;border-radius:10px;font:inherit}
+#msg{margin-top:1rem;font-weight:700}
+.wide{max-width:1100px;margin:2rem auto}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap}
+th,td{padding:.6rem;border-bottom:1px solid #ddd;text-align:right}
+[hidden]{display:none}
+@media(max-width:750px){.hero{grid-template-columns:1fr;text-align:center}}
+.hero>div:first-child>*{animation:rise .8s both}
+.hero h1{text-shadow:0 4px 0 #1d4fa8,0 8px 0 #163b80,0 20px 30px #0008}
+.hero .lead{animation-delay:.2s}.hero p{animation-delay:.3s}.hero .btn{animation-delay:.5s}
+#tilt{animation:float 5s ease-in-out infinite}
+.btn{box-shadow:0 6px 0 #b98500;transition:transform .15s}
+.btn:hover{transform:translateY(-3px) scale(1.04)}
+.btn:active{transform:translateY(4px);box-shadow:none}
+.chips span{transition:transform .2s}
+.chips span:hover{transform:perspective(300px) rotateX(18deg) translateY(-4px)}
+.videos{display:grid;gap:1rem}
+iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px}
+@keyframes rise{from{opacity:0;transform:translateY(40px) rotateX(-40deg)}}
+@keyframes float{50%{transform:translateY(-18px)}}
+.lesson{border:2px solid #cbd5ea;border-radius:16px;padding:1rem;margin:.8rem 0}
+.lesson.open{border-color:var(--mint)}
+.lesson .btn{font-size:.9rem;padding:.4rem 1rem}
+#pay{margin-top:2rem;padding-top:1rem;border-top:2px dashed #cbd5ea}
+video{width:100%;border-radius:12px;background:#000}
+</style>
+<style>textarea{width:100%;font:inherit;padding:.6rem;border:2px solid #cbd5ea;border-radius:10px}#clock{position:sticky;top:0;background:#ffc83d;text-align:center;font-weight:900;border-radius:10px}</style><title>متابعة الطلاب</title></head><body>
+<form id="login" class="wide"><h2>متابعة الطلاب</h2><label class="field">كلمة سر الأدمن<input id="pass" type="password"></label><button class="btn">دخول</button></form>
+<section id="panel" class="box wide" hidden><input id="search" placeholder="دوّر بالاسم أو السنة"><label><input type="checkbox" id="late" style="width:auto"> المراكمين بس</label><div id="list"></div></section>
+<script>
+const CONFIG = {
+  SUPABASE_URL: "https://bporjecvphedqilooyry.supabase.co",
+  SUPABASE_KEY: "sb_publishable_7UVfY5_B1hv9f0f3T1tQzw_XdcfvDMu", // الصق هنا المفتاح اللي نسخته من Publishable key
+  PRICE: "300 جنيه في الشهر",
+  WALLET: "01278413553", // رقم فودافون كاش أو InstaPay
+  PAY_LINK: "" // اختياري
+}; // حط بيانات الربط هنا
+const $ = s => document.querySelector(s);
+const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
+const btn = (textContent, onclick) => el("button", { type: "button", className: "btn", textContent, onclick });
+const api = async body => {
+  const r = await fetch(CONFIG.SUPABASE_URL + "/rest/v1/rpc/report", { method: "POST", headers: { apikey: CONFIG.SUPABASE_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ d: body }) });
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+};
+let students = [];
+const missing = s => s.lectures.filter(l => !l.seen);
+function message(s) {
+  const lines = [`تقرير الأسبوع للطالب ${s.name} (${s.grade})`, `محاضرات شافها الأسبوع ده: ${s.lectures.filter(l => l.week).length}`, `محاضرات لسه ما شافهاش: ${missing(s).length}`];
+  s.work.forEach(w => lines.push(`${w.title}: ${w.state}` + (w.state === "سلّم" ? ` — ${w.result.score} من ${w.result.total}` + (w.result.pending ? " (المقالي لسه بيتصحح)" : "") : "")));
+  if (!s.work.length) lines.push("مفيش واجبات أو امتحانات جديدة الأسبوع ده.");
+  return lines.concat("مستر صلاح منصور").join("\n");
+}
+function render() {
+  const q = $("#search").value.trim();
+  $("#list").replaceChildren(...students.filter(s => (s.name + " " + s.grade).includes(q) && (!$("#late").checked || missing(s).length)).map(s => {
+    const d = el("details", { className: "lesson" }), m = missing(s);
+    d.append(el("summary", { textContent: `${m.length ? "🔴 مراكم " + m.length : "🟢 مفيش تراكم"} — ${s.name} — ${s.grade}` }));
+    d.append(el("p", { textContent: m.length ? "ما شافش: " + m.map(l => l.title).join("، ") : `المحاضرات المدفوعة: ${s.lectures.length}` }));
+    s.work.forEach(w => {
+      d.append(el("h4", { textContent: `${w.title}: ${w.state}` + (w.result ? ` — ${w.result.score} من ${w.result.total}` : "") }));
+      (w.details || []).forEach(x => d.append(el("p", { textContent: `${x.right === null ? "✍️" : x.right ? "✅" : "❌"} ${x.q} — إجابته: ${x.answer || "ما جاوبش"}` + (x.right === false ? ` (الصح: ${x.correct})` : "") })));
+    });
+    d.append(el("a", { className: "btn", target: "_blank", rel: "noopener", textContent: "ابعت لولي الأمر", href: `https://wa.me/2${s.parent}?text=${encodeURIComponent(message(s))}` }));
+    return d;
+  }));
+}
+$("#search").oninput = $("#late").onchange = render;
+$("#login").onsubmit = async e => {
+  e.preventDefault();
+  try {
+    const r = await api({ password: $("#pass").value });
+    if (!r.ok) return alert("كلمة السر غلط.");
+    students = r.students; $("#login").hidden = true; $("#panel").hidden = false; render();
+  } catch { alert("مفيش اتصال."); }
+};
+</script></body></html>
